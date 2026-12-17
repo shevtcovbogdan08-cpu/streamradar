@@ -1,0 +1,397 @@
+<!DOCTYPE html>
+<html lang="ru">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,viewport-fit=cover">
+<title>Радар Стримов</title>
+<script src="https://telegram.org/js/telegram-web-app.js"></script>
+<link href="https://fonts.googleapis.com/css2?family=Plus+Jakarta+Sans:wght@500;700;800&family=Manrope:wght@500;700;800&family=JetBrains+Mono:wght@500;700&display=swap" rel="stylesheet">
+<style>
+:root{--bg:#06070A;--red:#FF2A54;--cy:#38BDF8;--tx:#F8FAFC;--mut:#8B93A7;--line:rgba(255,255,255,.08);--mono:'JetBrains Mono',monospace;--ease:cubic-bezier(.16,1,.3,1)}
+*{margin:0;padding:0;box-sizing:border-box;-webkit-tap-highlight-color:transparent}
+html,body{height:100%;background:var(--bg);color:var(--tx);color-scheme:dark;font:500 14px/1.45 'Plus Jakarta Sans','Manrope',sans-serif}
+body::before{content:"";position:fixed;inset:0;pointer-events:none;background:repeating-radial-gradient(circle at 50% 0,transparent 0 69px,rgba(56,189,248,.07) 70px 71px),linear-gradient(var(--line),var(--line)) 50% 0/1px 100% no-repeat;-webkit-mask:linear-gradient(#000,transparent 80%);mask:linear-gradient(#000,transparent 80%)}
+#app{position:relative;height:var(--tg-viewport-stable-height,100%);display:flex;flex-direction:column;max-width:520px;margin:auto}
+header{display:flex;justify-content:space-between;align-items:center;gap:10px;padding:calc(12px + env(safe-area-inset-top)) 16px 10px}
+.row{display:flex;align-items:center;gap:10px;min-width:0}
+h1{font-size:15px;font-weight:800;letter-spacing:.04em;white-space:nowrap}
+small,.mut{color:var(--mut);font-size:12px}
+.online{font:700 10px var(--mono);color:var(--cy)}
+.dot{display:inline-block;width:6px;height:6px;border-radius:50%;background:currentColor;margin-right:5px;animation:pulse 1.6s infinite}
+@keyframes pulse{50%{opacity:.35;box-shadow:0 0 0 5px transparent}0%,100%{box-shadow:0 0 8px currentColor}}
+.sweep{transform-origin:24px 24px;animation:spin 3s linear infinite}
+@keyframes spin{to{transform:rotate(360deg)}}
+.ava{width:36px;height:36px;flex:none;border-radius:50%;display:grid;place-items:center;font-weight:800;background:linear-gradient(135deg,var(--red),#5b2a86);object-fit:cover}
+#uname{max-width:88px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+main{flex:1;overflow-y:auto;padding:6px 16px 24px}
+.tab{display:none}.tab.on{display:block}
+.tab.on>*,.tab.on #list>*{animation:in .7s var(--ease) both}
+.tab.on>:nth-child(2){animation-delay:.07s}.tab.on>:nth-child(3){animation-delay:.14s}.tab.on>:nth-child(4){animation-delay:.21s}
+@keyframes in{from{opacity:0;transform:translateY(18px)}}
+h2{font-size:23px;font-weight:800;line-height:1.2;margin:8px 0 14px}
+.card{background:rgba(16,19,28,.78);backdrop-filter:blur(20px);-webkit-backdrop-filter:blur(20px);border:1px solid var(--line);border-radius:20px;padding:16px;margin-bottom:12px}
+label{display:block;font-weight:700;margin:0 0 6px}
+.field{display:flex;align-items:center;gap:10px;border:1px solid var(--line);border-radius:14px;padding:0 12px;background:#0a0c12;margin-bottom:10px}
+.field:focus-within{border-color:var(--cy);box-shadow:0 0 14px rgba(56,189,248,.25)}
+input[type=text]{flex:1;min-width:0;height:46px;background:none;border:0;outline:0;color:var(--tx);font-family:inherit;font-size:16px;font-weight:500}
+svg.i{width:20px;height:20px;flex:none;fill:none;stroke:currentColor;stroke-width:1.75;stroke-linecap:round;stroke-linejoin:round;filter:drop-shadow(0 0 4px currentColor)}
+.red{color:var(--red)}.cy{color:var(--cy)}
+.hint{display:flex;gap:8px;font-size:12px;color:#bfe7fb;background:rgba(56,189,248,.08);border-radius:12px;padding:10px;margin-bottom:16px}
+.chips{display:flex;flex-wrap:wrap;gap:8px;margin-bottom:4px}
+button{font:700 13px 'Plus Jakarta Sans','Manrope',sans-serif;color:var(--tx);background:#141824;border:1px solid var(--line);border-radius:12px;padding:9px 12px;cursor:pointer;transition:transform .2s var(--ease)}
+button:active{transform:scale(.96)}button:disabled{opacity:.6}
+button:focus-visible,input:focus-visible+i{outline:2px solid var(--cy);outline-offset:2px}
+.cta{position:relative;overflow:hidden;width:100%;padding:16px;margin-bottom:12px;border:0;border-radius:16px;background:linear-gradient(100deg,#e3143f,var(--red));box-shadow:0 8px 28px rgba(255,42,84,.35);letter-spacing:.03em}
+.cta::after{content:"";position:absolute;top:0;bottom:0;width:40%;left:-60%;background:linear-gradient(100deg,transparent,rgba(255,255,255,.35),transparent);transform:skewX(-20deg);animation:shine 3.2s infinite}
+@keyframes shine{55%,100%{left:130%}}
+.scan{text-align:center;padding:24px}.scan svg{width:120px;height:120px}
+.scan .sweep{animation-duration:.6s}
+.cert{border-color:rgba(255,42,84,.45);box-shadow:0 0 40px rgba(255,42,84,.14);text-align:center;animation:in .8s var(--ease) both}
+.rank{display:inline-block;border:1px solid var(--cy);color:var(--cy);border-radius:99px;padding:5px 12px;font-weight:800;font-size:12px}
+.count{display:grid;grid-template-columns:repeat(3,1fr);gap:8px;margin:16px 0}
+.count b{display:block;font:700 36px var(--mono);text-shadow:0 0 18px rgba(255,42,84,.6)}
+.mono{font-family:var(--mono)}
+.demo{color:#FBBF24;font-size:12px;margin:10px 0}
+.ch{display:flex;justify-content:space-between;gap:10px;align-items:center}
+.ch b{display:block;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.tog{display:flex;justify-content:space-between;align-items:center;gap:8px;margin:12px 0 0;font-weight:500}
+.togs{display:grid;grid-template-columns:1fr 1fr;gap:18px}
+.tog input{position:absolute;opacity:0}
+.tog i{flex:none;width:42px;height:24px;border-radius:99px;background:#252a38;position:relative;transition:.3s}
+.tog i::after{content:"";position:absolute;width:18px;height:18px;top:3px;left:3px;border-radius:50%;background:var(--tx);transition:.35s var(--ease)}
+.tog input:checked+i{background:var(--red);box-shadow:0 0 12px rgba(255,42,84,.6)}
+.tog input:checked+i::after{left:21px}
+.stats{display:grid;grid-template-columns:1fr 1fr;gap:12px}
+.stats b{display:block;font:700 26px var(--mono);color:var(--cy)}
+nav{display:grid;grid-template-columns:repeat(3,1fr);margin:0 12px calc(10px + env(safe-area-inset-bottom));padding:6px;border:1px solid var(--line);border-radius:22px;background:rgba(16,19,28,.78);backdrop-filter:blur(20px);-webkit-backdrop-filter:blur(20px)}
+nav button{display:flex;flex-direction:column;align-items:center;gap:4px;background:none;border:0;color:var(--mut);font-size:11px}
+nav button.on{color:var(--red);background:rgba(255,42,84,.1)}
+#toast{position:fixed;left:16px;right:16px;bottom:100px;max-width:480px;margin:auto;background:#181d2b;border:1px solid var(--line);border-radius:14px;padding:12px;text-align:center;opacity:0;pointer-events:none;transition:.4s var(--ease);z-index:5}
+#toast.on{opacity:1;transform:translateY(-6px)}
+@media(prefers-reduced-motion:reduce){*,*::before,*::after{animation:none!important;transition:none!important}}
+</style>
+</head>
+<body>
+<svg style="display:none">
+ <symbol id="yt" viewBox="0 0 24 24"><rect x="2.5" y="5.5" width="19" height="13" rx="4"/><path d="M10 9l5 3-5 3z"/></symbol>
+ <symbol id="radar" viewBox="0 0 24 24"><circle cx="12" cy="12" r="9"/><circle cx="12" cy="12" r="4.5"/><path d="M12 12l6-6"/></symbol>
+ <symbol id="cal" viewBox="0 0 24 24"><rect x="3.5" y="5" width="17" height="15" rx="3"/><path d="M8 3v4M16 3v4M3.5 10h17"/></symbol>
+ <symbol id="user" viewBox="0 0 24 24"><circle cx="12" cy="8" r="4"/><path d="M4.5 20c1.5-4 4.2-5.5 7.500-5.5s6 1.500 7.500 5.500"/></symbol>
+ <symbol id="info" viewBox="0 0 24 24"><circle cx="12" cy="12" r="9"/><path d="M12 11v5M12 8h.01"/></symbol>
+ <symbol id="trash" viewBox="0 0 24 24"><path d="M4 7h16M9 7V4h6v3M6.5 7l1 13h9l1-13"/></symbol>
+</svg>
+
+<div id="app">
+<header>
+ <div class="row">
+  <svg width="44" height="44" viewBox="0 0 48 48" fill="none" stroke="#38BDF8" stroke-width="1.75" style="filter:drop-shadow(0 0 5px #38BDF8)">
+   <circle cx="24" cy="24" r="21" opacity=".5"/><circle cx="24" cy="24" r="12" opacity=".3"/>
+   <path class="sweep" d="M24 24V3A21 21 0 0 1 42 13.5Z" fill="#FF2A54" fill-opacity=".25" stroke="#FF2A54"/>
+   <circle cx="15" cy="30" r="2" fill="#FF2A54" stroke="none"><animate attributeName="opacity" values="1;.1;1" dur="1.5s" repeatCount="indefinite"/></circle>
+   <circle cx="33" cy="28" r="1.500" fill="#38BDF8" stroke="none"><animate attributeName="opacity" values=".1;1;.1" dur="2s" repeatCount="indefinite"/></circle>
+  </svg>
+  <div><h1>РАДАР СТРИМОВ</h1><div class="online"><span class="dot"></span>ONLINE</div></div>
+ </div>
+ <div class="row"><span id="uname">Гость</span><span id="ava" class="ava">Г</span></div>
+</header>
+
+<main>
+<section class="tab on" id="t0">
+ <h2>Сколько вы вместе с любимым каналом?</h2>
+ <div class="card">
+  <label for="me">Ваш YouTube-канал</label>
+  <div class="field"><svg class="i red"><use href="#yt"/></svg><input type="text" id="me" placeholder="@ваш_ник или ссылка" autocapitalize="off"></div>
+  <div class="hint"><svg class="i cy"><use href="#info"/></svg>Убедитесь, что в настройках приватности YouTube список ваших подписок открыт</div>
+  <label for="blogger">Канал блогера или стримера</label>
+  <div class="field"><svg class="i cy"><use href="#yt"/></svg><input type="text" id="blogger" placeholder="@ник_блогера или ссылка" autocapitalize="off"></div>
+  <div class="chips" id="chips"></div>
+ </div>
+ <button class="cta" id="check">ПРОВЕРИТЬ СТАЖ ПОДПИСКИ</button>
+ <div id="result" aria-live="polite"></div>
+</section>
+
+<section class="tab" id="t1">
+ <h2>Радар эфиров</h2>
+ <div class="card">
+  <div class="field"><svg class="i red"><use href="#yt"/></svg><input type="text" id="add" placeholder="@handle или ссылка" autocapitalize="off"></div>
+  <button class="cta" id="addBtn" style="margin:0">+ ОТСЛЕЖИВАТЬ</button>
+ </div>
+ <div id="list"></div>
+</section>
+
+<section class="tab" id="t2">
+ <h2>Профиль</h2>
+ <div class="stats">
+  <div class="card"><b id="sCount">0</b><small>каналов на радаре</small></div>
+  <div class="card"><b id="sDays">—</b><small id="sName">самый долгий стаж</small></div>
+ </div>
+ <div class="card">
+  <label class="tog"><span>Тихий режим ночью<br><small>с 23:00 до 08:00</small></span><input type="checkbox" data-set="quiet"><i></i></label>
+  <label class="tog"><span>Напоминать о стриме<br><small>за 5 минут до запланированного старта</small></span><input type="checkbox" data-set="remind5"><i></i></label>
+ </div>
+</section>
+</main>
+
+<nav>
+ <button class="on" data-tab="0"><svg class="i"><use href="#cal"/></svg>Стаж подписки</button>
+ <button data-tab="1"><svg class="i"><use href="#radar"/></svg>Радар эфиров</button>
+ <button data-tab="2"><svg class="i"><use href="#user"/></svg>Профиль</button>
+</nav>
+</div>
+<div id="toast" role="status"></div>
+
+<script>
+/* ===== 1. TELEGRAM ===== */
+const tg = window.Telegram?.WebApp;
+const safe = fn => { try { return fn(); } catch (e) {} };
+safe(() => { tg.ready(); tg.expand(); });
+safe(() => tg.setHeaderColor('#06070A'));
+safe(() => tg.setBackgroundColor('#06070A'));
+const haptic = (type = 'light') => safe(() => {
+  const h = tg.HapticFeedback;
+  if (type === 'select') h.selectionChanged();
+  else if (type === 'success' || type === 'error') h.notificationOccurred(type);
+  else h.impactOccurred(type);
+});
+
+/* ===== 2. УТИЛИТЫ И ХРАНИЛИЩЕ ===== */
+const $ = s => document.querySelector(s);
+const esc = s => String(s).replace(/[&<>"']/g, c => `&#${c.charCodeAt(0)};`);
+const load = (k, d) => safe(() => JSON.parse(localStorage.getItem(k))) ?? d;
+const save = (k, v) => safe(() => localStorage.setItem(k, JSON.stringify(v)));
+const state = {
+  channels: load('rs_channels', []),
+  settings: load('rs_settings', { quiet: false, remind5: true }),
+  best: load('rs_best', null)
+};
+let toastTimer;
+function toast(text) {
+  $('#toast').textContent = text; $('#toast').classList.add('on');
+  clearTimeout(toastTimer);
+  toastTimer = setTimeout(() => $('#toast').classList.remove('on'), 2600);
+}
+// Принимает @ник, ник, ссылку на @handle или /channel/UC...
+function parseChannel(v) {
+  v = v.trim();
+  try { v = decodeURIComponent(v); } catch (e) {}
+  v = v.replace(/^(https?:\/\/)?((www|m)\.)?youtube\.com\//i, '').split(/[?#]/)[0];
+  const id = v.match(/^(?:channel\/)?(UC[\w-]{22})(\/|$)/);
+  if (id) return id[1];
+  v = v.split('/')[0].replace(/^@/, '');
+  return /^[\p{L}\p{N}_.\-·]{3,30}$/u.test(v) ? '@' + v : null;
+}
+
+/* ===== 3. API (PYTHON-БЭКЕНД) =====
+   Укажите адрес сервера в API_BASE ('' = тот же домен).
+   POST   /api/check-sub      {user, channel}
+          -> {subscribed, subscribedAt (ISO), channelTitle, topPercent?}
+          ошибка -> {error: "текст для пользователя"}
+   GET    /api/subscriptions  -> [{id, handle, title, live, lastSeen, notifyLive, notifyVideo}]
+   POST   /api/subscriptions  {handle} -> объект канала
+   PATCH  /api/subscriptions  {id, notifyLive?, notifyVideo?} или {settings}
+   DELETE /api/subscriptions  {id}
+   Личность пользователя проверяйте на сервере по заголовку X-Telegram-Init-Data. */
+const API_BASE = '';
+async function api(path, method = 'GET', body) {
+  let res;
+  try {
+    res = await fetch(API_BASE + path, {
+      method,
+      headers: { 'Content-Type': 'application/json', 'X-Telegram-Init-Data': tg?.initData || '' },
+      body: body && JSON.stringify(body),
+      signal: AbortSignal.timeout?.(10000)
+    });
+  } catch (e) {
+    if (demo) return null;
+    throw new Error('Нет связи с сервером. Повторите попытку.');
+  }
+  const json = (res.headers.get('content-type') || '').includes('json');
+  if (res.ok && json) { demo = false; return res.json(); }
+  if (demo && !json) return null;          // бэкенд не подключён
+  const err = json ? await res.json() : {};
+  throw new Error(err.error || `Ошибка сервера (${res.status})`);
+}
+let demo = true; // выключается после первого успешного ответа; в продакшене поставьте false
+
+/* ===== 4. ПОЛЬЗОВАТЕЛЬ ===== */
+const user = tg?.initDataUnsafe?.user;
+if (user) {
+  $('#uname').textContent = user.first_name;
+  $('#ava').textContent = user.first_name[0];
+  if (user.photo_url) {
+    const img = new Image();
+    img.className = 'ava'; img.alt = '';
+    img.onload = () => $('#ava').replaceWith(img);
+    img.src = user.photo_url;
+  }
+}
+
+/* ===== 5. ВКЛАДКИ ===== */
+document.querySelectorAll('nav button').forEach(b => b.onclick = () => {
+  haptic('select');
+  document.querySelectorAll('nav button').forEach(x => x.classList.toggle('on', x === b));
+  document.querySelectorAll('.tab').forEach((t, i) => t.classList.toggle('on', i == b.dataset.tab));
+  $('main').scrollTop = 0;
+  renderStats();
+});
+
+/* ===== 6. СТАЖ ПОДПИСКИ ===== */
+['@MrBeast', '@Wylsacom', '@Marmok'].forEach(h => {
+  const b = document.createElement('button');
+  b.textContent = h;
+  b.onclick = () => { $('#blogger').value = h; haptic(); };
+  $('#chips').append(b);
+});
+
+function diff(from, to = new Date()) {
+  const addMonths = n => {
+    const d = new Date(from); d.setDate(1); d.setMonth(d.getMonth() + n);
+    d.setDate(Math.min(from.getDate(), new Date(d.getFullYear(), d.getMonth() + 1, 0).getDate()));
+    return d;
+  };
+  let m = (to.getFullYear() - from.getFullYear()) * 12 + to.getMonth() - from.getMonth();
+  if (addMonths(m) > to) m--;
+  return { y: Math.floor(m / 12), m: m % 12, d: Math.floor((to - addMonths(m)) / 864e5), days: Math.floor((to - from) / 864e5) };
+}
+const rank = y => y >= 5 ? 'ОЛДФАГ / ЛЕГЕНДА' : y >= 3 ? 'ВЕТЕРАН' : y >= 1 ? 'ПОСТОЯННЫЙ ЗРИТЕЛЬ' : 'НОВИЧОК';
+
+function demoSub(me, channel) {
+  const seed = [...(me + channel).toLowerCase()].reduce((a, c) => (a * 31 + c.charCodeAt(0)) % 100003, 7);
+  return { subscribed: true, subscribedAt: new Date(Date.now() - (30 + seed % 2500) * 864e5).toISOString(), channelTitle: channel, demo: true };
+}
+
+let clock;
+$('#check').onclick = async () => {
+  const me = parseChannel($('#me').value), channel = parseChannel($('#blogger').value);
+  if (!me || !channel) { haptic('error'); return toast('Укажите оба канала: @ник или ссылку на YouTube'); }
+  haptic('medium');
+  clearInterval(clock);
+  const btn = $('#check'), box = $('#result');
+  btn.disabled = true;
+  box.innerHTML = `<div class="card scan"><svg viewBox="0 0 48 48" fill="none" stroke="#38BDF8" stroke-width="1"><circle cx="24" cy="24" r="21"/><circle cx="24" cy="24" r="11"/><path class="sweep" d="M24 24V3" stroke="#FF2A54" stroke-width="1.75"/></svg><p>Сканируем подписки…</p></div>`;
+  box.scrollIntoView({ behavior: 'smooth', block: 'nearest' });
+  try {
+    const [data] = await Promise.all([
+      api('/api/check-sub', 'POST', { user: me, channel }),
+      new Promise(r => setTimeout(r, 1200))
+    ]);
+    showCert(data || demoSub(me, channel));
+    haptic('success');
+  } catch (e) {
+    box.innerHTML = `<div class="card">${esc(e.message)}</div>`;
+    haptic('error');
+  }
+  btn.disabled = false;
+};
+
+function showCert(data) {
+  if (!data.subscribed) {
+    $('#result').innerHTML = '<div class="card">Подписка не найдена. Проверьте ники и убедитесь, что список подписок открыт.</div>';
+    return;
+  }
+  const from = new Date(data.subscribedAt), t = diff(from);
+  const title = data.channelTitle;
+  const date = from.toLocaleDateString('ru-RU'), time = from.toLocaleTimeString('ru-RU', { hour: '2-digit', minute: '2-digit' });
+  const badge = rank(t.y) + (data.topPercent ? ` • ТОП ${Number(data.topPercent)}%` : '');
+  $('#result').innerHTML = `<div class="card cert">
+    <span class="rank">${esc(badge)}</span>
+    <p style="margin-top:12px">Вы вместе с <b>${esc(title)}</b></p>
+    <div class="count">${[[t.y, 'лет'], [t.m, 'месяцев'], [t.d, 'дней']].map(([n, l]) => `<div><b>${n}</b><small>${l}</small></div>`).join('')}</div>
+    <div class="mono cy" id="live"></div>
+    <p class="mono">${date} • ${time}</p>
+    ${data.demo ? '<p class="demo">Демо-режим: дата придумана, реальные подписки не проверялись</p>' : ''}
+    <button class="cta" id="share" style="margin:12px 0 0">ПОДЕЛИТЬСЯ СЕРТИФИКАТОМ</button></div>`;
+  const tick = () => {
+    const s = Math.floor((Date.now() - from) / 1000);
+    $('#live').textContent = `${Math.floor(s / 86400)} дн. ${new Date(s % 86400 * 1000).toISOString().slice(11, 19)}`;
+  };
+  tick(); clock = setInterval(tick, 1000);
+  if (!data.demo && (!state.best || t.days > state.best.days)) {
+    state.best = { days: t.days, title }; save('rs_best', state.best);
+  }
+  $('#share').onclick = () => share(
+    `РАДАР СТРИМОВ${data.demo ? ' (демо)' : ''}\n${badge}\nЯ с каналом ${title} уже ${t.days} дн.\nПодписка с ${date}, ${time}`,
+    { type: 'certificate', channel: title, subscribedAt: data.subscribedAt, demo: !!data.demo }
+  );
+}
+
+async function share(text, payload) {
+  haptic('medium');
+  // sendData работает только при запуске через кнопку reply-клавиатуры (и закрывает приложение)
+  if (tg && tg.platform !== 'unknown' && !tg.initData) {
+    try { return tg.sendData(JSON.stringify(payload)); } catch (e) {}
+  }
+  try { await navigator.clipboard.writeText(text); toast('Карточка скопирована, вставьте её в чат'); }
+  catch (e) { safe(() => tg.openTelegramLink('https://t.me/share/url?url=&text=' + encodeURIComponent(text))); }
+}
+
+/* ===== 7. РАДАР ЭФИРОВ ===== */
+function render() {
+  const toggle = (c, key, label) => `<label class="tog">${label}<input type="checkbox" data-id="${esc(c.id)}" data-key="${key}" ${c[key] ? 'checked' : ''}><i></i></label>`;
+  $('#list').innerHTML = state.channels.map(c => `<div class="card">
+    <div class="ch"><div class="row"><span class="ava">${esc([...c.title.replace('@', '')][0].toUpperCase())}</span>
+      <div style="min-width:0"><b>${esc(c.title)}</b>${c.live
+        ? '<small class="red"><span class="dot"></span>В ЭФИРЕ</small>'
+        : `<small>${esc(c.lastSeen || 'Статус пока неизвестен')}</small>`}</div></div>
+      <button data-del="${esc(c.id)}" aria-label="Удалить канал"><svg class="i"><use href="#trash"/></svg></button></div>
+    <div class="togs">${toggle(c, 'notifyLive', 'Стримы (Live)')}${toggle(c, 'notifyVideo', 'Новые видео')}</div></div>`).join('')
+    || '<div class="card mut">Радар пуст. Добавьте первый канал, чтобы получать уведомления о стримах и видео.</div>';
+  renderStats();
+}
+function renderStats() {
+  $('#sCount').textContent = state.channels.length;
+  if (state.best) { $('#sDays').textContent = state.best.days + ' дн.'; $('#sName').textContent = 'стаж: ' + state.best.title; }
+}
+const persist = () => save('rs_channels', state.channels);
+
+$('#addBtn').onclick = async () => {
+  const handle = parseChannel($('#add').value);
+  if (!handle) { haptic('error'); return toast('Введите @ник или ссылку на канал'); }
+  if (state.channels.some(c => c.handle.toLowerCase() === handle.toLowerCase())) return toast('Этот канал уже на радаре');
+  haptic('medium');
+  $('#addBtn').disabled = true;
+  try {
+    const item = await api('/api/subscriptions', 'POST', { handle })
+      || { id: 'demo-' + Date.now(), handle, title: handle, live: false, lastSeen: 'Демо: статус не отслеживается', notifyLive: true, notifyVideo: true };
+    state.channels.unshift(item); persist(); render();
+    $('#add').value = ''; haptic('success');
+  } catch (e) { toast(e.message); haptic('error'); }
+  $('#addBtn').disabled = false;
+};
+
+$('#list').onclick = async e => {
+  const b = e.target.closest('[data-del]');
+  if (!b) return;
+  haptic('medium');
+  try {
+    await api('/api/subscriptions', 'DELETE', { id: b.dataset.del });
+    state.channels = state.channels.filter(c => String(c.id) !== b.dataset.del);
+    persist(); render(); toast('Канал удалён');
+  } catch (err) { toast(err.message); }
+};
+
+/* ===== 8. ТУМБЛЕРЫ И НАСТРОЙКИ ===== */
+document.addEventListener('change', async e => {
+  const { id, key, set } = e.target.dataset, on = e.target.checked;
+  if (!id && !set) return;
+  haptic('select');
+  const target = set ? state.settings : state.channels.find(c => String(c.id) === id);
+  const name = set || key;
+  try {
+    const body = set ? { settings: { ...state.settings, [name]: on, timezone: Intl.DateTimeFormat().resolvedOptions().timeZone } } : { id, [name]: on };
+    await api('/api/subscriptions', 'PATCH', body);
+    target[name] = on; save('rs_settings', state.settings); persist();
+  } catch (err) { e.target.checked = !on; toast(err.message); }
+});
+
+/* ===== 9. СТАРТ ===== */
+document.querySelectorAll('[data-set]').forEach(i => i.checked = state.settings[i.dataset.set]);
+[['#me', '#check'], ['#blogger', '#check'], ['#add', '#addBtn']].forEach(([i, b]) =>
+  $(i).addEventListener('keydown', e => e.key === 'Enter' && $(b).click()));
+render();
+api('/api/subscriptions').then(list => {
+  if (Array.isArray(list)) { state.channels = list; persist(); render(); }
+}).catch(e => toast(e.message));
+</script>
+</body>
+</html>
